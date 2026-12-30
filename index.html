@@ -81,12 +81,12 @@
 
       <!-- Hedef Kayıt Tarihi + Aksiyonlar -->
       <div class="flex flex-wrap items-center gap-2">
-        <!-- Hedef Kayıt Tarihi Kontrolü (23.12 / Bugün / Özel Gün) -->
+        <!-- Hedef Kayıt Tarihi Kontrolü -->
         <div class="flex items-center gap-1.5 bg-slate-900 border border-slate-700/80 rounded-xl px-2.5 py-1.5 shadow-inner">
           <span class="text-[11px] font-semibold text-slate-400 hidden md:inline">Kayıt Günü:</span>
           <input type="date" id="targetRecordDateInput" onchange="onTargetDateChange(this.value)" title="Çekilen veya güncellenen verilerin işleneceği tarih" class="bg-transparent text-xs font-mono font-semibold text-emerald-300 focus:outline-none" />
-          <button onclick="setQuickTargetDate('yesterday')" class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 transition" title="23.12 (Dün) tarihini seç">
-            23.12
+          <button onclick="setQuickTargetDate('yesterday')" class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 transition" title="Dün tarihini seç">
+            Dün
           </button>
           <button onclick="setQuickTargetDate('today')" class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-emerald-400 transition" title="Bugünün tarihini seç">
             Bugün
@@ -107,22 +107,27 @@
 
         <!-- Yedekleme & Dışa Aktar -->
         <div class="relative">
-          <button onclick="toggleBackupMenu()" class="p-2 rounded-xl border border-slate-800 bg-slate-900 hover:bg-slate-800 text-slate-300 transition" title="Yedekleme & Excel Raporu">
+          <button onclick="toggleBackupMenu()" class="p-2 rounded-xl border border-slate-800 bg-slate-900 hover:bg-slate-800 text-slate-300 transition" title="Yedekleme & Excel/CSV">
             <i data-lucide="download" class="w-4 h-4"></i>
           </button>
-          <div id="backupMenu" class="hidden absolute right-0 mt-2 w-56 rounded-2xl bg-slate-900 border border-slate-800 shadow-2xl py-1.5 z-40 animate-fade-in">
+          <div id="backupMenu" class="hidden absolute right-0 mt-2 w-64 rounded-2xl bg-slate-900 border border-slate-800 shadow-2xl py-1.5 z-40 animate-fade-in">
             <button onclick="exportCSV()" class="w-full px-4 py-2.5 text-left text-xs font-medium text-slate-200 hover:bg-slate-800 flex items-center gap-2.5">
               <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-400"></i>
               <span>Günlük Kayıtları CSV İndir</span>
+            </button>
+            <button onclick="exportFullCSV()" class="w-full px-4 py-2.5 text-left text-xs font-medium text-slate-200 hover:bg-slate-800 flex items-center gap-2.5">
+              <i data-lucide="table" class="w-4 h-4 text-teal-400"></i>
+              <span>Tam Yedek CSV İndir (Varlık+Geçmiş)</span>
             </button>
             <button onclick="exportJSON()" class="w-full px-4 py-2.5 text-left text-xs font-medium text-slate-200 hover:bg-slate-800 flex items-center gap-2.5">
               <i data-lucide="database" class="w-4 h-4 text-blue-400"></i>
               <span>Tam Yedek İndir (JSON)</span>
             </button>
+            <div class="my-1 border-t border-slate-800"></div>
             <label class="w-full px-4 py-2.5 text-left text-xs font-medium text-slate-200 hover:bg-slate-800 flex items-center gap-2.5 cursor-pointer">
               <i data-lucide="upload" class="w-4 h-4 text-amber-400"></i>
-              <span>Yedekten Geri Yükle</span>
-              <input type="file" id="importJsonInput" accept=".json" class="hidden" onchange="importJSON(event)" />
+              <span>Yedekten Geri Yükle (JSON / CSV)</span>
+              <input type="file" id="importBackupInput" accept=".json,.csv,text/csv,application/json" class="hidden" onchange="importBackupFile(event)" />
             </label>
             <div class="my-1 border-t border-slate-800"></div>
             <button onclick="askConfirm('clearAll')" class="w-full px-4 py-2.5 text-left text-xs font-medium text-rose-400 hover:bg-rose-500/10 flex items-center gap-2.5">
@@ -145,7 +150,7 @@
           <i data-lucide="sparkles" class="w-5 h-5"></i>
         </div>
         <div class="text-xs sm:text-sm text-slate-300">
-          <span class="font-semibold text-white">Örnek Portföy & 23.12 Geçmiş Verileri Yüklü:</span> Sistem günde 1 kez günlük kapanışı otomatik günceller; ekleme/harcama yaptığınızda bakiyeyi anında revize eder.
+          <span class="font-semibold text-white">Örnek Portföy & Geçmiş Verileri Yüklü:</span> Herhangi bir varlığın üzerine tıklayarak zaman içindeki fiyat ve getiri grafiğini inceleyebilirsiniz.
         </div>
       </div>
       <button onclick="clearSampleData()" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shrink-0 transition">
@@ -218,9 +223,8 @@
       </div>
     </section>
 
-    <!-- 1. ÖZET KPI KARTLARI (SEÇİLİ VARLIK SINIFINA GÖRE DİNAMİK) -->
+    <!-- 1. ÖZET KPI KARTLARI -->
     <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      <!-- Kart 1: Seçili Portföy Değeri -->
       <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-5 shadow-lg">
         <div class="flex items-center justify-between">
           <span id="kpiValueTitle" class="text-xs font-semibold uppercase tracking-wider text-slate-400">Toplam Portföy Değeri</span>
@@ -234,7 +238,6 @@
         <p id="kpiAssetCount" class="mt-2 text-xs text-slate-400">0 aktif varlık</p>
       </div>
 
-      <!-- Kart 2: Yatırılan Ana Para -->
       <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-5 shadow-lg">
         <div class="flex items-center justify-between">
           <span id="kpiCostTitle" class="text-xs font-semibold uppercase tracking-wider text-slate-400">Toplam Yatırılan Ana Para</span>
@@ -248,7 +251,6 @@
         <p id="kpiCostSub" class="mt-2 text-xs text-slate-400">Maliyet bazlı toplam giriş</p>
       </div>
 
-      <!-- Kart 3: Toplam Net Kar / Zarar -->
       <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-5 shadow-lg">
         <div class="flex items-center justify-between">
           <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Toplam Net Kar / Zarar</span>
@@ -263,7 +265,6 @@
         <p class="mt-2 text-xs text-slate-400">Seçili varlık grubuna göre</p>
       </div>
 
-      <!-- Kart 4: Dönemsel Değişim -->
       <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-5 shadow-lg">
         <div class="flex items-center justify-between">
           <span id="kpiPeriodDiffTitle" class="text-xs font-semibold uppercase tracking-wider text-slate-400">Günlük Fark (Son Kayıt)</span>
@@ -279,9 +280,8 @@
       </div>
     </section>
 
-    <!-- 2. GRAFİKLER BÖLÜMÜ (DİNAMİK ZAMAN ÖLÇEĞİ + VARLIK BOYUTU) -->
+    <!-- 2. GRAFİKLER BÖLÜMÜ -->
     <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      <!-- Ana Grafik: Portföy Büyümesi vs Ana Para -->
       <div class="lg:col-span-2 rounded-2xl bg-slate-900/90 border border-slate-800 p-5 shadow-lg flex flex-col justify-between">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div>
@@ -298,7 +298,6 @@
         </div>
       </div>
 
-      <!-- Varlık Dağılımı Halka Grafiği -->
       <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-5 shadow-lg flex flex-col justify-between">
         <div class="mb-4">
           <h2 class="text-base font-bold text-white">Portföy Varlık Dağılımı</h2>
@@ -342,7 +341,6 @@
 
     <!-- 3. VARLIK BAZLI GETİRİ GRAFİĞİ + PORTFÖY TABLOSU -->
     <section class="grid grid-cols-1 xl:grid-cols-3 gap-6">
-      <!-- Varlık Bazlı Getiri (%) -->
       <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-5 shadow-lg flex flex-col justify-between">
         <div class="mb-4">
           <h2 class="text-base font-bold text-white">Varlık Bazlı Getiri (%)</h2>
@@ -357,10 +355,9 @@
       <div class="xl:col-span-2 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-lg overflow-hidden flex flex-col">
         <div class="p-5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 class="text-base font-bold text-white">Portföy Varlıkları (Otomatik Kapanış & Ekleme/Eksiltme)</h2>
-            <p class="text-xs text-slate-400">Yeni alım eklemek veya harcama/satış eksiltmek için <strong class="text-emerald-400">+/- İşlem</strong> butonunu kullanın</p>
+            <h2 class="text-base font-bold text-white">Portföy Varlıkları (Detay Analizi İçin Varlığa Tıklayın)</h2>
+            <p class="text-xs text-slate-400">Zamana bağlı fiyat ve getiri grafiğini açmak için <strong class="text-emerald-400">varlık koduna / satırına</strong> tıklayın</p>
           </div>
-          <!-- Tür Filtresi -->
           <div class="inline-flex p-1 rounded-xl bg-slate-850 border border-slate-800 text-xs font-medium">
             <button onclick="setAssetFilter('ALL')" id="filterAllBtn" class="px-2.5 py-1.5 rounded-lg bg-slate-700 text-white shadow-sm transition">Tümü</button>
             <button onclick="setAssetFilter('Hisse')" id="filterHisseBtn" class="px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-white transition">BIST Hisse</button>
@@ -425,6 +422,140 @@
   </main>
 
   <!-- ========================================================= -->
+  <!-- MODAL 0: VARLIK ZAMAN BAZLI FİYAT & GETİRİ DETAY ANALİZİ  -->
+  <!-- ========================================================= -->
+  <div id="assetDetailModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/85 backdrop-blur-sm overflow-y-auto">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-4xl w-full p-5 sm:p-6 shadow-2xl animate-fade-in my-auto max-h-[92vh] overflow-y-auto space-y-5">
+      <!-- Başlık -->
+      <div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-800">
+        <div class="flex items-center gap-3">
+          <div id="detailAssetIcon" class="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center font-mono font-extrabold text-sm">
+            THY
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h3 id="detailAssetTitle" class="text-lg font-extrabold text-white font-mono">THYAO</h3>
+              <span id="detailAssetTypeBadge" class="px-2 py-0.5 rounded-md text-xs font-semibold bg-blue-500/10 text-blue-400 border border-blue-500/25">BIST Hisse</span>
+              <span id="detailDataSourceBadge" class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-800 text-slate-300">Kayıtlı Geçmiş</span>
+            </div>
+            <p id="detailAssetSubtitle" class="text-xs text-slate-400 mt-0.5">Zamana bağlı birim fiyat ve portföy getiri gelişimi</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button onclick="fetchAssetHistoricalOnline()" id="detailFetchOnlineBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-850 hover:bg-slate-800 text-emerald-400 border border-emerald-500/30 transition" title="Piyasadan geçmiş günlük kapanış serisini çek">
+            <i data-lucide="cloud-download" class="w-3.5 h-3.5"></i>
+            <span>Piyasa Geçmişini Güncelle</span>
+          </button>
+          <button onclick="closeAssetDetailModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Özet Metrik Kartları -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800">
+          <span class="text-[11px] text-slate-400 block">Güncel Birim Fiyat</span>
+          <span id="detailCurrentPrice" class="text-base sm:text-lg font-extrabold font-mono text-white mt-1 block">₺0,00</span>
+          <span id="detailAvgCostSub" class="text-[11px] font-mono text-slate-400 mt-0.5 block">Maliyet: ₺0,00</span>
+        </div>
+        <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800">
+          <span class="text-[11px] text-slate-400 block">Toplam Pozisyon Değeri</span>
+          <span id="detailPositionValue" class="text-base sm:text-lg font-extrabold font-mono text-white mt-1 block">₺0,00</span>
+          <span id="detailPositionQtySub" class="text-[11px] font-mono text-slate-400 mt-0.5 block">0 Adet</span>
+        </div>
+        <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800">
+          <span class="text-[11px] text-slate-400 block">Net Kar / Zarar (₺)</span>
+          <span id="detailNetProfitTL" class="text-base sm:text-lg font-extrabold font-mono text-emerald-400 mt-1 block">+₺0,00</span>
+          <span id="detailTotalCostSub" class="text-[11px] font-mono text-slate-400 mt-0.5 block">Ana Para: ₺0,00</span>
+        </div>
+        <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800">
+          <span class="text-[11px] text-slate-400 block">Kümülatif Getiri (%)</span>
+          <span id="detailNetProfitPct" class="text-base sm:text-lg font-extrabold font-mono text-emerald-400 mt-1 block">+%0,00</span>
+          <span id="detailPeriodRangeSub" class="text-[11px] text-slate-400 mt-0.5 block">Tüm Zamanlar</span>
+        </div>
+      </div>
+
+      <!-- Gün Bazlı Manuel Kapanış Fiyatı Giriş Çubuğu -->
+      <div class="rounded-2xl bg-slate-950 border border-slate-800 p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <span class="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+            <i data-lucide="calendar-check" class="w-4 h-4"></i>
+            Gün Bazlı Manuel Kapanış Fiyatı Gir / Güncelle
+          </span>
+          <span class="text-[11px] text-slate-400">Seçilen tarihteki kapanışı kaydeder ve portföy geçmişini günceller</span>
+        </div>
+        <form onsubmit="handleDetailManualPriceSubmit(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-400 mb-1">Kapanış Tarihi</label>
+            <input type="date" id="detailManualDateInput" required class="w-full px-3 py-2 rounded-xl border border-slate-700 bg-slate-900 text-xs font-mono text-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-400 mb-1">O Günkü Kapanış (₺)</label>
+            <input type="number" id="detailManualPriceInput" step="any" min="0.00000001" required placeholder="Örn: 1.4825" class="w-full px-3 py-2 rounded-xl border border-slate-700 bg-slate-900 text-xs font-mono text-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-400 mb-1">O Günkü Adet (Opsiyonel)</label>
+            <input type="number" id="detailManualQtyInput" step="any" min="0" placeholder="Mevcut adet" class="w-full px-3 py-2 rounded-xl border border-slate-700 bg-slate-900 text-xs font-mono text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div class="flex items-end">
+            <button type="submit" class="w-full py-2 px-3 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-md shadow-emerald-600/20 transition">
+              Güne Kapanış Kaydet
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Dönem Seçici (1H / 1A / 3A / 1Y / Tümü) -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="text-xs font-semibold text-slate-300">Zaman Aralığı:</span>
+        <div class="inline-flex p-1 rounded-xl bg-slate-950 border border-slate-800 gap-1 text-xs font-semibold">
+          <button onclick="setDetailTimeframe('7D')" id="detailTf7DBtn" class="px-3 py-1 rounded-lg text-slate-400 hover:text-white transition">1 Hafta</button>
+          <button onclick="setDetailTimeframe('30D')" id="detailTf30DBtn" class="px-3 py-1 rounded-lg text-slate-400 hover:text-white transition">1 Ay</button>
+          <button onclick="setDetailTimeframe('90D')" id="detailTf90DBtn" class="px-3 py-1 rounded-lg text-slate-400 hover:text-white transition">3 Ay</button>
+          <button onclick="setDetailTimeframe('365D')" id="detailTf365DBtn" class="px-3 py-1 rounded-lg text-slate-400 hover:text-white transition">1 Yıl</button>
+          <button onclick="setDetailTimeframe('ALL')" id="detailTfALLBtn" class="px-3 py-1 rounded-lg bg-emerald-600 text-white shadow-sm transition">Tümü</button>
+        </div>
+      </div>
+
+      <!-- Çift Eksenli Grafik: Birim Fiyat (Sol Eksen) & Getiri % (Sağ Eksen) -->
+      <div class="rounded-2xl bg-slate-950/90 border border-slate-800 p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-300">Zamana Bağlı Birim Fiyat (₺) ve Kümülatif Getiri (%) Grafiği</h4>
+          <span class="text-[11px] text-slate-400">Kesikli çizgi: Ort. Maliyet seviyesi</span>
+        </div>
+        <div class="relative h-64 sm:h-72 w-full">
+          <canvas id="assetDetailChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Tarih Bazlı Fiyat & Getiri Tablosu -->
+      <div class="rounded-2xl bg-slate-950/90 border border-slate-800 overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-300">Tarihsel Fiyat ve Pozisyon Getiri Dökümü</h4>
+          <span id="detailHistoryCount" class="text-[11px] font-mono text-slate-400">0 Kayıt</span>
+        </div>
+        <div class="overflow-x-auto max-h-56">
+          <table class="w-full text-left border-collapse">
+            <thead class="sticky top-0 bg-slate-900 border-b border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              <tr>
+                <th class="py-2.5 px-4">Tarih</th>
+                <th class="py-2.5 px-3 text-right">Birim Fiyat (₺)</th>
+                <th class="py-2.5 px-3 text-right">Günlük Değişim</th>
+                <th class="py-2.5 px-3 text-right">Pozisyon Değeri</th>
+                <th class="py-2.5 px-3 text-right">Maliyete Göre Getiri</th>
+                <th class="py-2.5 px-4 text-right">İşlem</th>
+              </tr>
+            </thead>
+            <tbody id="detailHistoryTableBody" class="divide-y divide-slate-800/70 text-xs font-mono"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
   <!-- MODAL 1: Varlık Ekle / Düzenle                            -->
   <!-- ========================================================= -->
   <div id="assetModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
@@ -439,7 +570,6 @@
       <form id="assetForm" onsubmit="handleAssetSubmit(event)" class="mt-4 space-y-4">
         <input type="hidden" id="editAssetId" />
 
-        <!-- Varlık Tipi -->
         <div>
           <label class="block text-xs font-semibold text-slate-300 mb-1.5">Varlık Tipi</label>
           <div class="grid grid-cols-3 gap-2">
@@ -464,7 +594,6 @@
           </div>
         </div>
 
-        <!-- Sembol / Kod -->
         <div>
           <label for="assetSymbolInput" class="block text-xs font-semibold text-slate-300 mb-1">
             Sembol / Kod * <span id="symbolHintText" class="font-normal text-slate-400">(Örn: THYAO, PLTUR, KTLEV)</span>
@@ -472,7 +601,6 @@
           <input type="text" id="assetSymbolInput" required placeholder="THYAO" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-700 bg-slate-850 text-sm font-mono uppercase text-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
         </div>
 
-        <!-- Adet ve Ortalama Maliyet -->
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label for="assetQtyInput" class="block text-xs font-semibold text-slate-300 mb-1">Adet / Pay *</label>
@@ -484,7 +612,6 @@
           </div>
         </div>
 
-        <!-- Opsiyonel Kapanış Fiyatı -->
         <div>
           <label for="assetManualPriceInput" class="block text-xs font-semibold text-slate-300 mb-1">
             Kapanış Fiyatı (₺) <span class="font-normal text-slate-400">(Boş bırakırsanız otomatik çekilir)</span>
@@ -565,7 +692,7 @@
 
         <div>
           <label for="snapshotNoteInput" class="block text-xs font-semibold text-slate-300 mb-1">Not</label>
-          <input type="text" id="snapshotNoteInput" placeholder="Örn: 23.12 kapanış verisi aktarıldı" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-700 bg-slate-850 text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <input type="text" id="snapshotNoteInput" placeholder="Örn: Kapanış verisi aktarıldı" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-700 bg-slate-850 text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
         </div>
 
         <div class="pt-3 flex items-center justify-end gap-2 border-t border-slate-800">
@@ -681,27 +808,33 @@
   <!-- UYGULAMA JAVASCRIPT MOTORU                                -->
   <!-- ========================================================= -->
   <script>
-    const STORAGE_KEY = 'finansterminal_auto_v3';
+    const STORAGE_KEY = 'finansterminal_auto_v4';
 
     // Uygulama Durumu
     let state = {
       assets: [],        // { id, symbol, type: 'Hisse'|'Fon'|'Kripto', quantity, avgCost, currentPrice, priceStatus, priceUpdatedAt, isSample }
-      history: [],       // { date: 'YYYY-MM-DD', totalCost, totalValue, stockCost, stockValue, fundCost, fundValue, cryptoCost, cryptoValue, note }
+      history: [],       // { date: 'YYYY-MM-DD', totalCost, totalValue, stockCost, stockValue, fundCost, fundValue, cryptoCost, cryptoValue, note, assetSnapshots?: { [symbol]: { price, qty, avgCost } } }
+      assetPriceHistory: {}, // { [symbol]: [{ date: 'YYYY-MM-DD', price: Number, qty?: Number, avgCost?: Number }] }
       lastSyncAt: null,
-      lastAutoSyncDate: null, // Günde 1 kez otomatik kapanış çekimi kontrolü (YYYY-MM-DD)
+      lastAutoSyncDate: null,
       theme: 'dark'
     };
 
     // Çok Boyutlu Sorgu & Filtre Durumu
-    let targetRecordDate = getTodayISO();     // Çekilen verilerin işleneceği hedef gün
-    let analyticsAssetScope = 'ALL';          // 'ALL' | 'Hisse' | 'Fon' | 'Kripto'
-    let timeGranularity = 'DAILY';            // 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'QUARTERLY' | 'YEARLY'
+    let targetRecordDate = getTodayISO();
+    let analyticsAssetScope = 'ALL';
+    let timeGranularity = 'DAILY';
     let queryStartDate = '';
     let queryEndDate = '';
-    let currentFilter = 'ALL';                // Portföy tablosu filtresi
-    let chartVisualType = 'line';             // 'line' | 'bar'
+    let currentFilter = 'ALL';
+    let chartVisualType = 'line';
     let isSyncing = false;
     let pendingConfirmAction = null;
+
+    // Varlık Detay Modal Durumu
+    let activeDetailAssetId = null;
+    let activeDetailTimeframe = 'ALL';
+    let assetDetailChartInstance = null;
 
     let growthChartInstance = null;
     let allocationChartInstance = null;
@@ -719,7 +852,6 @@
       renderAll();
       lucide.createIcons();
 
-      // Sayfa açıldığında portföyde varlık varsa ve BUGÜN henüz otomatik günlük kapanış çekilmediyse günde 1 kez çalıştır
       if (state.assets.length > 0) {
         const todayStr = getTodayISO();
         const hasTodayRecord = state.history.some(h => h.date === todayStr);
@@ -733,11 +865,12 @@
 
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('finansterminal_auto_v2');
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('finansterminal_auto_v3') || localStorage.getItem('finansterminal_auto_v2');
         if (raw) {
           const parsed = JSON.parse(raw);
           state.assets = Array.isArray(parsed.assets) ? parsed.assets : [];
           state.history = Array.isArray(parsed.history) ? parsed.history.map(normalizeHistoryRecord) : [];
+          state.assetPriceHistory = parsed.assetPriceHistory && typeof parsed.assetPriceHistory === 'object' ? parsed.assetPriceHistory : {};
           state.lastSyncAt = parsed.lastSyncAt || null;
           state.lastAutoSyncDate = parsed.lastAutoSyncDate || null;
           state.theme = parsed.theme || 'dark';
@@ -750,7 +883,6 @@
       }
     }
 
-    // Eski format geçmiş kayıtlarını Hisse/Fon/Kripto kırılımlı yeni şemaya uyarla
     function normalizeHistoryRecord(rec) {
       const totalCost = Number(rec.totalCost) || 0;
       const totalValue = Number(rec.totalValue) || 0;
@@ -764,7 +896,8 @@
           fundCost: Number(rec.fundCost) || 0,
           fundValue: Number(rec.fundValue) || 0,
           cryptoCost: Number(rec.cryptoCost) || 0,
-          cryptoValue: Number(rec.cryptoValue) || 0
+          cryptoValue: Number(rec.cryptoValue) || 0,
+          assetSnapshots: rec.assetSnapshots || {}
         };
       }
       const metrics = calculatePortfolioMetrics();
@@ -779,7 +912,8 @@
         cryptoValue: 0,
         stockCost: Number((totalCost * costRatio).toFixed(2)),
         fundCost: Number((totalCost * (1 - costRatio)).toFixed(2)),
-        cryptoCost: 0
+        cryptoCost: 0,
+        assetSnapshots: rec.assetSnapshots || {}
       };
     }
 
@@ -799,6 +933,11 @@
         return getLocalISODate(d);
       };
 
+      const d45 = fmtOffset(45);
+      const d20 = fmtOffset(20);
+      const d7 = fmtOffset(7);
+      const d1 = fmtOffset(1);
+
       state.assets = [
         {
           id: 'sample_1',
@@ -808,7 +947,7 @@
           avgCost: 278.50,
           currentPrice: 294.25,
           priceStatus: 'cached',
-          priceUpdatedAt: '23.12 Kapanış',
+          priceUpdatedAt: 'Dün Kapanış',
           isSample: true
         },
         {
@@ -819,7 +958,7 @@
           avgCost: 62.40,
           currentPrice: 68.10,
           priceStatus: 'cached',
-          priceUpdatedAt: '23.12 Kapanış',
+          priceUpdatedAt: 'Dün Kapanış',
           isSample: true
         },
         {
@@ -830,7 +969,7 @@
           avgCost: 0.4250,
           currentPrice: 0.4612,
           priceStatus: 'manual',
-          priceUpdatedAt: '23.12 Kapanış',
+          priceUpdatedAt: 'Dün Kapanış',
           isSample: true
         },
         {
@@ -841,15 +980,41 @@
           avgCost: 3150000,
           currentPrice: 3420000,
           priceStatus: 'cached',
-          priceUpdatedAt: '23.12 Kapanış',
+          priceUpdatedAt: 'Dün Kapanış',
           isSample: true
         }
       ];
 
-      // Çok katmanlı zaman sorgularını göstermek için örnek geçmiş
+      state.assetPriceHistory = {
+        THYAO: [
+          { date: d45, price: 271.00, qty: 120, avgCost: 278.50 },
+          { date: d20, price: 282.50, qty: 120, avgCost: 278.50 },
+          { date: d7, price: 289.00, qty: 120, avgCost: 278.50 },
+          { date: d1, price: 294.25, qty: 120, avgCost: 278.50 }
+        ],
+        ASELS: [
+          { date: d45, price: 60.80, qty: 350, avgCost: 62.40 },
+          { date: d20, price: 64.28, qty: 350, avgCost: 62.40 },
+          { date: d7, price: 66.48, qty: 350, avgCost: 62.40 },
+          { date: d1, price: 68.10, qty: 350, avgCost: 62.40 }
+        ],
+        MAC: [
+          { date: d45, price: 0.4273, qty: 15000, avgCost: 0.4250 },
+          { date: d20, price: 0.4413, qty: 15000, avgCost: 0.4250 },
+          { date: d7, price: 0.4520, qty: 15000, avgCost: 0.4250 },
+          { date: d1, price: 0.4612, qty: 15000, avgCost: 0.4250 }
+        ],
+        BTC: [
+          { date: d45, price: 3060000, qty: 0.015, avgCost: 3150000 },
+          { date: d20, price: 3240000, qty: 0.015, avgCost: 3150000 },
+          { date: d7, price: 3340000, qty: 0.015, avgCost: 3150000 },
+          { date: d1, price: 3420000, qty: 0.015, avgCost: 3150000 }
+        ]
+      };
+
       state.history = [
         {
-          date: fmtOffset(45),
+          date: d45,
           stockCost: 55260, stockValue: 53800,
           fundCost: 6375, fundValue: 6410,
           cryptoCost: 47250, cryptoValue: 45900,
@@ -857,7 +1022,7 @@
           note: 'Geçmiş ay kapanışı'
         },
         {
-          date: fmtOffset(20),
+          date: d20,
           stockCost: 55260, stockValue: 56400,
           fundCost: 6375, fundValue: 6620,
           cryptoCost: 47250, cryptoValue: 48600,
@@ -865,7 +1030,7 @@
           note: 'Aylık ara kapanış'
         },
         {
-          date: fmtOffset(7),
+          date: d7,
           stockCost: 55260, stockValue: 57950,
           fundCost: 6375, fundValue: 6780,
           cryptoCost: 47250, cryptoValue: 50100,
@@ -873,12 +1038,12 @@
           note: 'Geçen hafta kapanışı'
         },
         {
-          date: fmtOffset(1),
+          date: d1,
           stockCost: 55260, stockValue: 59145,
           fundCost: 6375, fundValue: 6918,
           cryptoCost: 47250, cryptoValue: 51300,
           totalCost: 108885, totalValue: 117363,
-          note: '23.12 Gün Sonu Kapanışı'
+          note: 'Gün Sonu Kapanışı'
         }
       ];
       saveState();
@@ -888,6 +1053,7 @@
       state.assets = state.assets.filter(a => !a.isSample);
       if (state.assets.length === 0) {
         state.history = [];
+        state.assetPriceHistory = {};
         state.lastSyncAt = null;
         state.lastAutoSyncDate = null;
       }
@@ -896,8 +1062,30 @@
       showToast('Örnek veriler temizlendi. Şimdi kendi varlıklarınızı ekleyebilirsiniz.', 'success');
     }
 
+    function recordAssetPricePoint(symbol, dateISO, price, qty, avgCost) {
+      if (!symbol || !dateISO || !(price > 0)) return;
+      const key = symbol.trim().toUpperCase();
+      if (!Array.isArray(state.assetPriceHistory[key])) {
+        state.assetPriceHistory[key] = [];
+      }
+      const list = state.assetPriceHistory[key];
+      const idx = list.findIndex(item => item.date === dateISO);
+      const entry = {
+        date: dateISO,
+        price: Number(price),
+        qty: Number(qty),
+        avgCost: Number(avgCost)
+      };
+      if (idx !== -1) {
+        list[idx] = entry;
+      } else {
+        list.push(entry);
+      }
+      list.sort((a, b) => a.date.localeCompare(b.date));
+    }
+
     // ---------------------------------------------------------
-    // 2. HEDEF KAYIT TARİHİ YÖNETİMİ (23.12 / BUGÜN / ÖZEL TARİH)
+    // 2. HEDEF KAYIT TARİHİ YÖNETİMİ
     // ---------------------------------------------------------
     function onTargetDateChange(val) {
       if (!val) return;
@@ -969,13 +1157,40 @@
       return { success: false, error: 'BIST sunucusuna ulaşılamadı' };
     }
 
-    async function fetchTefasPrice(fundCode) {
+    async function fetchTefasPrice(fundCode, targetDateISO = null) {
       const clean = fundCode.trim().toUpperCase();
-      const tefasPageUrl = `https://www.tefas.gov.tr/FonAnaliz.aspx?FonKod=${clean}`;
+      const baseDate = targetDateISO ? new Date(targetDateISO + 'T12:00:00') : new Date();
+      const startDate = new Date(baseDate);
+      startDate.setDate(startDate.getDate() - 7);
+      const fmtDot = (d) => `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`;
 
+      // 1. Yöntem: TEFAS BindHistoryInfo API (CORS Proxy üzerinden)
+      const tefasApiUrl = `https://www.tefas.gov.tr/api/DB/BindHistoryInfo?fontip=YAT&sfontur=&fonkod=${clean}&fongrup=&bastarih=${fmtDot(startDate)}&bittarih=${fmtDot(baseDate)}&fonturkod=&fonunvantip=`;
       for (const buildProxyUrl of CORS_PROXIES) {
         try {
-          const res = await fetchWithTimeout(buildProxyUrl(tefasPageUrl));
+          const res = await fetchWithTimeout(buildProxyUrl(tefasApiUrl), {}, 7500);
+          if (!res.ok) continue;
+          const json = await res.json();
+          const rows = json?.data || [];
+          if (Array.isArray(rows) && rows.length > 0) {
+            rows.sort((a, b) => {
+              const ta = Number(String(a.TARIH || '').replace(/\D/g, '')) || 0;
+              const tb = Number(String(b.TARIH || '').replace(/\D/g, '')) || 0;
+              return tb - ta;
+            });
+            const priceVal = Number(rows[0].FIYAT);
+            if (!isNaN(priceVal) && priceVal > 0) {
+              return { success: true, price: priceVal, source: 'TEFAS API' };
+            }
+          }
+        } catch (e) {}
+      }
+
+      // 2. Yöntem: TEFAS FonAnaliz HTML sayfası
+      const tefasPageUrl = `https://www.tefas.gov.tr/FonAnaliz.aspx?FonKod=${clean}`;
+      for (const buildProxyUrl of CORS_PROXIES) {
+        try {
+          const res = await fetchWithTimeout(buildProxyUrl(tefasPageUrl), {}, 7500);
           if (!res.ok) continue;
           const html = await res.text();
 
@@ -989,16 +1204,12 @@
           }
         } catch (e) {}
       }
-      return { success: false, error: 'TEFAS WAF/CORS engeli — manuel giriş gerekli' };
+      return { success: false, error: 'TEFAS WAF/CORS engeli — gün bazlı manuel giriş yapabilirsiniz' };
     }
 
-    /**
-     * Kripto Varlık Kapanış/Güncel TL Fiyatı Çekici (Binance Public API + Yahoo Finance Yedekli)
-     */
     async function fetchCryptoPrice(coinSymbol) {
       const clean = coinSymbol.trim().toUpperCase().replace(/(USDT|TRY|-USD|-TRY)$/, '');
 
-      // 1. Doğrudan Binance TRY paritesi (Örn: BTCTRY, ETHTRY, SOLTRY)
       try {
         const resTry = await fetchWithTimeout(`https://api.binance.com/api/v3/ticker/24hr?symbol=${clean}TRY`, {}, 6000);
         if (resTry.ok) {
@@ -1010,7 +1221,6 @@
         }
       } catch (e) {}
 
-      // 2. Binance USDT paritesi × USDTTRY kuru
       try {
         const [resCoin, resUsdt] = await Promise.all([
           fetchWithTimeout(`https://api.binance.com/api/v3/ticker/price?symbol=${clean}USDT`, {}, 6000),
@@ -1027,7 +1237,6 @@
         }
       } catch (e) {}
 
-      // 3. Yedek: Yahoo Finance Crypto-TRY (Örn: BTC-TRY)
       const yahooCryptoUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${clean}-TRY?interval=1d&range=5d`;
       for (const buildProxyUrl of CORS_PROXIES) {
         try {
@@ -1044,19 +1253,16 @@
       return { success: false, error: 'Kripto paritesine ulaşılamadı' };
     }
 
-    async function fetchAssetClosingPrice(type, symbol) {
+    async function fetchAssetClosingPrice(type, symbol, targetDateISO = null) {
       if (type === 'Hisse') {
         return await fetchBistPrice(symbol);
       } else if (type === 'Fon') {
-        return await fetchTefasPrice(symbol);
+        return await fetchTefasPrice(symbol, targetDateISO);
       } else {
         return await fetchCryptoPrice(symbol);
       }
     }
 
-    /**
-     * Tüm varlıkların kapanış fiyatlarını çeker ve seçili hedef tarihe (targetRecordDate) işler
-     */
     async function syncAllPricesAndSaveTargetDate(manualTrigger = false, isDailyAutoRun = false) {
       if (isSyncing) return;
       if (state.assets.length === 0) {
@@ -1077,7 +1283,7 @@
       const nowTimeStr = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
 
       await Promise.all(state.assets.map(async (asset) => {
-        const res = await fetchAssetClosingPrice(asset.type, asset.symbol);
+        const res = await fetchAssetClosingPrice(asset.type, asset.symbol, chosenDate);
         if (res.success) {
           asset.currentPrice = res.price;
           asset.priceStatus = 'auto';
@@ -1123,7 +1329,7 @@
 
       const chosenDate = document.getElementById('targetRecordDateInput')?.value || targetRecordDate || getTodayISO();
       showToast(`${asset.symbol} kapanış fiyatı çekiliyor...`, 'info');
-      const res = await fetchAssetClosingPrice(asset.type, asset.symbol);
+      const res = await fetchAssetClosingPrice(asset.type, asset.symbol, chosenDate);
       const nowTimeStr = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
 
       if (res.success) {
@@ -1170,6 +1376,16 @@
       const metrics = calculatePortfolioMetrics();
       const existingIdx = state.history.findIndex(h => h.date === dateISO);
 
+      const assetSnapshots = {};
+      state.assets.forEach(a => {
+        assetSnapshots[a.symbol] = {
+          price: Number(a.currentPrice),
+          qty: Number(a.quantity),
+          avgCost: Number(a.avgCost)
+        };
+        recordAssetPricePoint(a.symbol, dateISO, a.currentPrice, a.quantity, a.avgCost);
+      });
+
       const record = {
         date: dateISO,
         stockCost: Number(metrics.hisseCost.toFixed(2)),
@@ -1180,13 +1396,581 @@
         cryptoValue: Number(metrics.kriptoValue.toFixed(2)),
         totalCost: Number(metrics.totalCost.toFixed(2)),
         totalValue: Number(metrics.currentValue.toFixed(2)),
-        note: noteText
+        note: noteText,
+        assetSnapshots
       };
 
       if (existingIdx !== -1) {
         state.history[existingIdx] = record;
       } else {
         state.history.push(record);
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 3.5 VARLIK DETAY MODALI (ZAMANA BAĞLI FİYAT & GETİRİ)
+    // ---------------------------------------------------------
+    function openAssetDailyPriceModal(assetId) {
+      openAssetDetailModal(assetId);
+      setTimeout(() => {
+        const priceInput = document.getElementById('detailManualPriceInput');
+        if (priceInput) {
+          priceInput.focus();
+          priceInput.select();
+        }
+      }, 60);
+    }
+
+    function openAssetDetailModal(assetId) {
+      const asset = state.assets.find(a => a.id === assetId);
+      if (!asset) return;
+
+      activeDetailAssetId = assetId;
+      activeDetailTimeframe = 'ALL';
+      updateDetailTimeframeButtons();
+
+      const chosenDate = document.getElementById('targetRecordDateInput')?.value || targetRecordDate || getTodayISO();
+      const dateInput = document.getElementById('detailManualDateInput');
+      const priceInput = document.getElementById('detailManualPriceInput');
+      const qtyInput = document.getElementById('detailManualQtyInput');
+      if (dateInput) dateInput.value = chosenDate;
+      if (priceInput) priceInput.value = asset.currentPrice;
+      if (qtyInput) qtyInput.value = asset.quantity;
+
+      document.getElementById('assetDetailModal').classList.remove('hidden');
+      renderAssetDetailModal();
+      lucide.createIcons();
+    }
+
+    function prefillDetailManualEdit(dateISO, price, qty) {
+      const dateInput = document.getElementById('detailManualDateInput');
+      const priceInput = document.getElementById('detailManualPriceInput');
+      const qtyInput = document.getElementById('detailManualQtyInput');
+      if (dateInput) dateInput.value = dateISO;
+      if (priceInput) {
+        priceInput.value = price;
+        priceInput.focus();
+        priceInput.select();
+      }
+      if (qtyInput) qtyInput.value = qty;
+    }
+
+    function rebuildGeneralSnapshotFromAssetHistories(dateISO, customNote = null) {
+      if (!dateISO || state.assets.length === 0) return;
+
+      let stockCost = 0, stockValue = 0;
+      let fundCost = 0, fundValue = 0;
+      let cryptoCost = 0, cryptoValue = 0;
+      const assetSnapshots = {};
+
+      state.assets.forEach(a => {
+        const sym = a.symbol.trim().toUpperCase();
+        const histList = (state.assetPriceHistory[sym] || []).slice().sort((x, y) => x.date.localeCompare(y.date));
+
+        let matched = null;
+        for (const item of histList) {
+          if (item.date <= dateISO && Number(item.price) > 0) {
+            matched = item;
+          }
+        }
+
+        const price = matched ? Number(matched.price) : Number(a.currentPrice);
+        const qty = matched && Number(matched.qty) > 0 ? Number(matched.qty) : Number(a.quantity);
+        const avgCost = matched && Number(matched.avgCost) > 0 ? Number(matched.avgCost) : Number(a.avgCost);
+
+        const cTot = qty * avgCost;
+        const vTot = qty * price;
+
+        if (a.type === 'Hisse') {
+          stockCost += cTot;
+          stockValue += vTot;
+        } else if (a.type === 'Fon') {
+          fundCost += cTot;
+          fundValue += vTot;
+        } else {
+          cryptoCost += cTot;
+          cryptoValue += vTot;
+        }
+
+        assetSnapshots[sym] = { price, qty, avgCost };
+      });
+
+      const totalCost = stockCost + fundCost + cryptoCost;
+      const totalValue = stockValue + fundValue + cryptoValue;
+      const existingIdx = state.history.findIndex(h => h.date === dateISO);
+      const note = customNote || (existingIdx !== -1 ? state.history[existingIdx].note : `Günlük kapanış (${formatDateTR(dateISO)})`);
+
+      const record = {
+        date: dateISO,
+        stockCost: Number(stockCost.toFixed(2)),
+        stockValue: Number(stockValue.toFixed(2)),
+        fundCost: Number(fundCost.toFixed(2)),
+        fundValue: Number(fundValue.toFixed(2)),
+        cryptoCost: Number(cryptoCost.toFixed(2)),
+        cryptoValue: Number(cryptoValue.toFixed(2)),
+        totalCost: Number(totalCost.toFixed(2)),
+        totalValue: Number(totalValue.toFixed(2)),
+        note,
+        assetSnapshots
+      };
+
+      if (existingIdx !== -1) {
+        state.history[existingIdx] = record;
+      } else {
+        state.history.push(record);
+      }
+      state.history.sort((a, b) => a.date.localeCompare(b.date));
+    }
+
+    function handleDetailManualPriceSubmit(e) {
+      e.preventDefault();
+      const asset = state.assets.find(a => a.id === activeDetailAssetId);
+      if (!asset) return;
+
+      const dateISO = document.getElementById('detailManualDateInput').value;
+      const priceVal = parseFloat(document.getElementById('detailManualPriceInput').value);
+      const qtyRaw = document.getElementById('detailManualQtyInput').value.trim();
+      const qtyVal = qtyRaw ? parseFloat(qtyRaw) : Number(asset.quantity);
+
+      if (!dateISO || isNaN(priceVal) || priceVal <= 0) {
+        showToast('Geçerli bir tarih ve kapanış fiyatı girin.', 'error');
+        return;
+      }
+
+      const sym = asset.symbol.trim().toUpperCase();
+      recordAssetPricePoint(sym, dateISO, priceVal, qtyVal > 0 ? qtyVal : asset.quantity, asset.avgCost);
+
+      const list = state.assetPriceHistory[sym] || [];
+      const latestEntry = list[list.length - 1];
+      if (latestEntry && latestEntry.date === dateISO) {
+        asset.currentPrice = priceVal;
+        asset.priceStatus = 'manual';
+        asset.priceUpdatedAt = `Manuel (${formatDateTR(dateISO)})`;
+      }
+
+      const affectedDates = new Set([dateISO]);
+      state.history.forEach(h => {
+        if (h.date >= dateISO) affectedDates.add(h.date);
+      });
+      affectedDates.forEach(d => {
+        rebuildGeneralSnapshotFromAssetHistories(d, d === dateISO ? `${sym} manuel kapanış (${formatDateTR(dateISO)})` : null);
+      });
+
+      saveState();
+      renderAll();
+      renderAssetDetailModal();
+      lucide.createIcons();
+      showToast(`${sym} için ${formatDateTR(dateISO)} kapanış fiyatı (${formatPrice(priceVal)}) kaydedildi.`, 'success');
+    }
+
+    function deleteAssetDatePrice(dateISO) {
+      const asset = state.assets.find(a => a.id === activeDetailAssetId);
+      if (!asset) return;
+
+      const sym = asset.symbol.trim().toUpperCase();
+      if (Array.isArray(state.assetPriceHistory[sym])) {
+        state.assetPriceHistory[sym] = state.assetPriceHistory[sym].filter(item => item.date !== dateISO);
+      }
+
+      const list = state.assetPriceHistory[sym] || [];
+      if (list.length > 0) {
+        const latest = list[list.length - 1];
+        asset.currentPrice = latest.price;
+      }
+
+      rebuildGeneralSnapshotFromAssetHistories(dateISO);
+      saveState();
+      renderAll();
+      renderAssetDetailModal();
+      lucide.createIcons();
+      showToast(`${sym} için ${formatDateTR(dateISO)} fiyat kaydı silindi.`, 'info');
+    }
+
+    function closeAssetDetailModal() {
+      document.getElementById('assetDetailModal').classList.add('hidden');
+      activeDetailAssetId = null;
+      if (assetDetailChartInstance) {
+        assetDetailChartInstance.destroy();
+        assetDetailChartInstance = null;
+      }
+    }
+
+    function setDetailTimeframe(tf) {
+      activeDetailTimeframe = tf;
+      updateDetailTimeframeButtons();
+      renderAssetDetailModal();
+    }
+
+    function updateDetailTimeframeButtons() {
+      ['7D', '30D', '90D', '365D', 'ALL'].forEach(tf => {
+        const btn = document.getElementById(`detailTf${tf}Btn`);
+        if (btn) {
+          btn.className = tf === activeDetailTimeframe
+            ? 'px-3 py-1 rounded-lg bg-emerald-600 text-white shadow-sm transition'
+            : 'px-3 py-1 rounded-lg text-slate-400 hover:text-white transition';
+        }
+      });
+    }
+
+    function buildAssetSeriesData(asset) {
+      const sym = asset.symbol.trim().toUpperCase();
+      const mapByDate = new Map();
+
+      // 1. Varlık özel fiyat geçmişinden oku
+      const storedList = state.assetPriceHistory[sym] || [];
+      storedList.forEach(item => {
+        if (item && item.date && Number(item.price) > 0) {
+          mapByDate.set(item.date, {
+            date: item.date,
+            price: Number(item.price),
+            qty: Number(item.qty) || Number(asset.quantity),
+            avgCost: Number(item.avgCost) || Number(asset.avgCost)
+          });
+        }
+      });
+
+      // 2. Genel tarihçe içindeki assetSnapshots varsa ekle
+      state.history.forEach(h => {
+        const snap = h.assetSnapshots?.[sym];
+        if (snap && Number(snap.price) > 0 && !mapByDate.has(h.date)) {
+          mapByDate.set(h.date, {
+            date: h.date,
+            price: Number(snap.price),
+            qty: Number(snap.qty) || Number(asset.quantity),
+            avgCost: Number(snap.avgCost) || Number(asset.avgCost)
+          });
+        }
+      });
+
+      // 3. Bugünkü/güncel değeri (bugün için özel bir manuel kayıt yoksa) ekle
+      const todayISO = getTodayISO();
+      if (Number(asset.currentPrice) > 0 && !mapByDate.has(todayISO)) {
+        mapByDate.set(todayISO, {
+          date: todayISO,
+          price: Number(asset.currentPrice),
+          qty: Number(asset.quantity),
+          avgCost: Number(asset.avgCost)
+        });
+      }
+
+      let fullSeries = Array.from(mapByDate.values()).sort((a, b) => a.date.localeCompare(b.date));
+
+      // Zaman dilimi filtresi uygula
+      if (activeDetailTimeframe !== 'ALL' && fullSeries.length > 0) {
+        const daysMap = { '7D': 7, '30D': 30, '90D': 90, '365D': 365 };
+        const days = daysMap[activeDetailTimeframe] || 3650;
+        const cutoff = new Date();
+        cutoff.setDate(cutoff.getDate() - days);
+        const cutoffISO = getLocalISODate(cutoff);
+        const filtered = fullSeries.filter(p => p.date >= cutoffISO);
+        if (filtered.length > 0) {
+          fullSeries = filtered;
+        }
+      }
+
+      return fullSeries.map((pt, idx) => {
+        const prevPrice = idx > 0 ? fullSeries[idx - 1].price : pt.price;
+        const dailyChangePct = prevPrice > 0 ? ((pt.price - prevPrice) / prevPrice) * 100 : 0;
+        const posValue = pt.price * pt.qty;
+        const posCost = pt.avgCost * pt.qty;
+        const profitTL = posValue - posCost;
+        const returnPct = pt.avgCost > 0 ? ((pt.price - pt.avgCost) / pt.avgCost) * 100 : 0;
+
+        return {
+          ...pt,
+          dailyChangePct,
+          posValue,
+          posCost,
+          profitTL,
+          returnPct
+        };
+      });
+    }
+
+    function renderAssetDetailModal() {
+      const asset = state.assets.find(a => a.id === activeDetailAssetId);
+      if (!asset) return;
+
+      const qty = Number(asset.quantity) || 0;
+      const avgCost = Number(asset.avgCost) || 0;
+      const curPrice = Number(asset.currentPrice) || 0;
+      const totalCost = qty * avgCost;
+      const totalVal = qty * curPrice;
+      const netProfitTL = totalVal - totalCost;
+      const netProfitPct = totalCost > 0 ? (netProfitTL / totalCost) * 100 : 0;
+      const isProfit = netProfitTL >= 0;
+
+      document.getElementById('detailAssetIcon').textContent = asset.symbol.slice(0, 4);
+      document.getElementById('detailAssetTitle').textContent = asset.symbol;
+
+      const typeBadge = document.getElementById('detailAssetTypeBadge');
+      if (asset.type === 'Hisse') {
+        typeBadge.textContent = 'BIST Hisse';
+        typeBadge.className = 'px-2 py-0.5 rounded-md text-xs font-semibold bg-blue-500/10 text-blue-400 border border-blue-500/25';
+      } else if (asset.type === 'Fon') {
+        typeBadge.textContent = 'TEFAS Fonu';
+        typeBadge.className = 'px-2 py-0.5 rounded-md text-xs font-semibold bg-purple-500/10 text-purple-400 border border-purple-500/25';
+      } else {
+        typeBadge.textContent = 'Kripto Varlık';
+        typeBadge.className = 'px-2 py-0.5 rounded-md text-xs font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/25';
+      }
+
+      document.getElementById('detailCurrentPrice').textContent = formatPrice(curPrice);
+      document.getElementById('detailAvgCostSub').textContent = `Ort. Maliyet: ${formatPrice(avgCost)}`;
+      document.getElementById('detailPositionValue').textContent = formatTRY(totalVal);
+      document.getElementById('detailPositionQtySub').textContent = `Miktar: ${formatNumber(qty)}`;
+
+      const profitEl = document.getElementById('detailNetProfitTL');
+      profitEl.textContent = `${isProfit ? '+' : ''}${formatTRY(netProfitTL)}`;
+      profitEl.className = `text-base sm:text-lg font-extrabold font-mono mt-1 block ${isProfit ? 'text-emerald-400' : 'text-rose-400'}`;
+      document.getElementById('detailTotalCostSub').textContent = `Ana Para: ${formatTRY(totalCost)}`;
+
+      const pctEl = document.getElementById('detailNetProfitPct');
+      pctEl.textContent = `${isProfit ? '+' : ''}%${netProfitPct.toFixed(2).replace('.', ',')}`;
+      pctEl.className = `text-base sm:text-lg font-extrabold font-mono mt-1 block ${isProfit ? 'text-emerald-400' : 'text-rose-400'}`;
+
+      const series = buildAssetSeriesData(asset);
+      document.getElementById('detailHistoryCount').textContent = `${series.length} Kayıt Noktası`;
+
+      if (series.length >= 2) {
+        const firstPt = series[0];
+        const lastPt = series[series.length - 1];
+        const spanChangePct = firstPt.price > 0 ? ((lastPt.price - firstPt.price) / firstPt.price) * 100 : 0;
+        document.getElementById('detailPeriodRangeSub').textContent = `Dönem Fiyat Farkı: ${spanChangePct >= 0 ? '+' : ''}%${spanChangePct.toFixed(2).replace('.', ',')}`;
+      } else {
+        document.getElementById('detailPeriodRangeSub').textContent = 'Tek Gün Kaydı';
+      }
+
+      // Grafik Çizimi (Sol Eksen: Birim Fiyat ₺, Sağ Eksen: Kümülatif Getiri %)
+      const ctx = document.getElementById('assetDetailChart').getContext('2d');
+      if (assetDetailChartInstance) assetDetailChartInstance.destroy();
+
+      const labels = series.map(s => formatDateTR(s.date));
+      const prices = series.map(s => s.price);
+      const returns = series.map(s => Number(s.returnPct.toFixed(2)));
+      const costLine = series.map(s => s.avgCost);
+
+      const priceGradient = ctx.createLinearGradient(0, 0, 0, 260);
+      priceGradient.addColorStop(0, 'rgba(59, 130, 246, 0.25)');
+      priceGradient.addColorStop(1, 'rgba(59, 130, 246, 0.0)');
+
+      assetDetailChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Birim Fiyat (₺)',
+              data: prices,
+              yAxisID: 'yPrice',
+              borderColor: '#3b82f6',
+              backgroundColor: priceGradient,
+              borderWidth: 2.5,
+              fill: true,
+              tension: 0.25,
+              pointRadius: 3.5,
+              pointHoverRadius: 6,
+              pointBackgroundColor: '#3b82f6'
+            },
+            {
+              label: 'Ort. Maliyet (₺)',
+              data: costLine,
+              yAxisID: 'yPrice',
+              borderColor: '#64748b',
+              borderWidth: 1.5,
+              borderDash: [5, 5],
+              fill: false,
+              pointRadius: 0
+            },
+            {
+              label: 'Maliyete Göre Getiri (%)',
+              data: returns,
+              yAxisID: 'yReturn',
+              borderColor: '#10b981',
+              backgroundColor: 'transparent',
+              borderWidth: 2.2,
+              tension: 0.25,
+              pointRadius: 3.5,
+              pointHoverRadius: 6,
+              pointBackgroundColor: (ctx) => {
+                const v = ctx.raw;
+                return v >= 0 ? '#10b981' : '#f43f5e';
+              }
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { labels: { color: '#94a3b8', font: { family: 'Inter', size: 11 } } },
+            tooltip: {
+              backgroundColor: '#0f172a',
+              titleColor: '#f8fafc',
+              bodyColor: '#e2e8f0',
+              borderColor: '#334155',
+              borderWidth: 1,
+              padding: 10,
+              callbacks: {
+                label: (context) => {
+                  if (context.dataset.yAxisID === 'yReturn') {
+                    const v = context.parsed.y;
+                    return ` Getiri Oranı: ${v >= 0 ? '+' : ''}%${v.toFixed(2).replace('.', ',')}`;
+                  }
+                  return ` ${context.dataset.label}: ${formatPrice(context.parsed.y)}`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { color: '#94a3b8', font: { size: 10 }, maxRotation: 0 }
+            },
+            yPrice: {
+              type: 'linear',
+              position: 'left',
+              grid: { color: 'rgba(51, 65, 85, 0.4)' },
+              ticks: {
+                color: '#60a5fa',
+                font: { family: 'JetBrains Mono', size: 10 },
+                callback: (val) => formatPrice(val)
+              }
+            },
+            yReturn: {
+              type: 'linear',
+              position: 'right',
+              grid: { drawOnChartArea: false },
+              ticks: {
+                color: '#34d399',
+                font: { family: 'JetBrains Mono', size: 10 },
+                callback: (val) => `%${val}`
+              }
+            }
+          }
+        }
+      });
+
+      // Tablo Dökümü (En yeni tarih en üstte)
+      const descSeries = [...series].reverse();
+      const tbody = document.getElementById('detailHistoryTableBody');
+      tbody.innerHTML = descSeries.map((row, idx) => {
+        const isFirst = idx === descSeries.length - 1;
+        const dUp = row.dailyChangePct >= 0;
+        const rUp = row.returnPct >= 0;
+        return `
+          <tr class="hover:bg-slate-900/80 transition">
+            <td class="py-2.5 px-4 text-slate-200 font-semibold">${formatDateTR(row.date)}</td>
+            <td class="py-2.5 px-3 text-right text-white font-bold">${formatPrice(row.price)}</td>
+            <td class="py-2.5 px-3 text-right ${isFirst ? 'text-slate-500' : (dUp ? 'text-emerald-400' : 'text-rose-400')}">
+              ${isFirst ? 'Başlangıç' : `${dUp ? '+' : ''}%${row.dailyChangePct.toFixed(2).replace('.', ',')}`}
+            </td>
+            <td class="py-2.5 px-3 text-right text-slate-300">${formatTRY(row.posValue)}</td>
+            <td class="py-2.5 px-3 text-right">
+              <span class="px-2 py-0.5 rounded font-bold ${rUp ? 'bg-emerald-500/10 text-emerald-400' : 'bg-rose-500/10 text-rose-400'}">
+                ${rUp ? '+' : ''}${formatTRY(row.profitTL)} (${rUp ? '+' : ''}%${row.returnPct.toFixed(2).replace('.', ',')})
+              </span>
+            </td>
+            <td class="py-2.5 px-4 text-right whitespace-nowrap">
+              <button onclick="prefillDetailManualEdit('${row.date}', ${row.price}, ${row.qty})" title="Bu günün fiyatını düzenle" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-blue-600/20 text-blue-400 text-[11px] mr-1 transition">Düzenle</button>
+              <button onclick="deleteAssetDatePrice('${row.date}')" title="Bu günün fiyat kaydını sil" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-rose-600/20 text-rose-400 text-[11px] transition">Sil</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    /**
+     * Piyasa API'lerinden ilgili varlığın son 1 yıllık günlük kapanış serisini çekip grafiği doldurur
+     */
+    async function fetchAssetHistoricalOnline() {
+      const asset = state.assets.find(a => a.id === activeDetailAssetId);
+      if (!asset) return;
+
+      const btn = document.getElementById('detailFetchOnlineBtn');
+      const origHTML = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = `<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i><span>Çekiliyor...</span>`;
+      lucide.createIcons();
+
+      try {
+        let fetchedPoints = [];
+        const clean = asset.symbol.trim().toUpperCase();
+
+        if (asset.type === 'Hisse' || asset.type === 'Kripto') {
+          const ticker = asset.type === 'Hisse' ? `${clean.replace(/\.IS$/, '')}.IS` : `${clean.replace(/(USDT|TRY|-USD|-TRY)$/, '')}-TRY`;
+          const yahooUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${ticker}?interval=1d&range=1y`;
+
+          for (const buildProxyUrl of CORS_PROXIES) {
+            try {
+              const res = await fetchWithTimeout(buildProxyUrl(yahooUrl), {}, 8500);
+              if (!res.ok) continue;
+              const data = await res.json();
+              const result = data?.chart?.result?.[0];
+              const timestamps = result?.timestamp || [];
+              const closes = result?.indicators?.quote?.[0]?.close || [];
+
+              if (timestamps.length > 0 && closes.length > 0) {
+                for (let i = 0; i < timestamps.length; i++) {
+                  const c = closes[i];
+                  if (typeof c === 'number' && !isNaN(c) && c > 0) {
+                    const d = new Date(timestamps[i] * 1000);
+                    fetchedPoints.push({ date: getLocalISODate(d), price: Number(c.toFixed(4)) });
+                  }
+                }
+                break;
+              }
+            } catch (e) {}
+          }
+        } else if (asset.type === 'Fon') {
+          // TEFAS geçmiş fiyat API denemesi
+          const endD = new Date();
+          const startD = new Date();
+          startD.setDate(startD.getDate() - 180);
+          const fmtDot = (d) => `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`;
+          const tefasHistUrl = `https://www.tefas.gov.tr/api/DB/BindHistoryInfo?fontip=YAT&sfontur=&fonkod=${clean}&fongrup=&bastarih=${fmtDot(startD)}&bittarih=${fmtDot(endD)}&fonturkod=&fonunvantip=`;
+
+          for (const buildProxyUrl of CORS_PROXIES) {
+            try {
+              const res = await fetchWithTimeout(buildProxyUrl(tefasHistUrl), {}, 8500);
+              if (!res.ok) continue;
+              const json = await res.json();
+              const rows = json?.data || [];
+              if (Array.isArray(rows) && rows.length > 0) {
+                rows.forEach(r => {
+                  const tsMatch = String(r.TARIH || '').match(/(\d+)/);
+                  const priceVal = Number(r.FIYAT);
+                  if (tsMatch && priceVal > 0) {
+                    const d = new Date(Number(tsMatch[1]));
+                    fetchedPoints.push({ date: getLocalISODate(d), price: priceVal });
+                  }
+                });
+                break;
+              }
+            } catch (e) {}
+          }
+        }
+
+        if (fetchedPoints.length > 0) {
+          fetchedPoints.forEach(pt => {
+            recordAssetPricePoint(asset.symbol, pt.date, pt.price, asset.quantity, asset.avgCost);
+          });
+          const latest = fetchedPoints[fetchedPoints.length - 1];
+          asset.currentPrice = latest.price;
+          asset.priceStatus = 'auto';
+          asset.priceUpdatedAt = 'Piyasa Geçmişi';
+          saveState();
+          renderAll();
+          renderAssetDetailModal();
+          showToast(`${asset.symbol} için ${fetchedPoints.length} günlük tarihsel fiyat verisi yüklendi.`, 'success');
+        } else {
+          showToast(`${asset.symbol} için harici tarihsel veri çekilemedi; yerel kayıtlar gösteriliyor.`, 'info');
+        }
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = origHTML;
+        lucide.createIcons();
       }
     }
 
@@ -1560,7 +2344,6 @@
       const textColor = '#94a3b8';
       const gridColor = 'rgba(51, 65, 85, 0.45)';
 
-      // 1. Büyüme Grafiği
       const series = metrics.aggregatedSeries;
       const labels = series.map(b => b.label);
       const values = series.map(b => b.closeValue);
@@ -1638,7 +2421,6 @@
         }
       });
 
-      // 2. Varlık Dağılımı Halka Grafiği
       const allocCtx = document.getElementById('allocationChart').getContext('2d');
       if (allocationChartInstance) allocationChartInstance.destroy();
 
@@ -1695,7 +2477,6 @@
         </div>
       `;
 
-      // 3. Varlık Bazlı Getiri Çubuk Grafiği
       const perfCtx = document.getElementById('assetPerformanceChart').getContext('2d');
       if (assetPerfChartInstance) assetPerfChartInstance.destroy();
 
@@ -1716,6 +2497,13 @@
           indexAxis: 'y',
           responsive: true,
           maintainAspectRatio: false,
+          onClick: (e, elements) => {
+            if (elements && elements.length > 0) {
+              const idx = elements[0].index;
+              const clickedAsset = sortedAssets[idx];
+              if (clickedAsset) openAssetDetailModal(clickedAsset.id);
+            }
+          },
           plugins: {
             legend: { display: false },
             tooltip: {
@@ -1723,7 +2511,7 @@
               borderColor: '#334155',
               borderWidth: 1,
               callbacks: {
-                label: (ctx) => ` Net Getiri: %${ctx.parsed.x.toFixed(2)}`
+                label: (ctx) => ` Net Getiri: %${ctx.parsed.x.toFixed(2)} (Detay için tıklayın)`
               }
             }
           },
@@ -1840,8 +2628,13 @@
         }
 
         return `
-          <tr class="hover:bg-slate-850/60 transition">
-            <td class="py-3.5 px-4 font-bold font-mono text-white">${escapeHTML(asset.symbol)}</td>
+          <tr onclick="openAssetDetailModal('${asset.id}')" title="${escapeHTML(asset.symbol)} zamana bağlı fiyat ve getiri grafiğini görmek için tıklayın" class="hover:bg-slate-850/80 transition cursor-pointer group">
+            <td class="py-3.5 px-4 font-bold font-mono text-white">
+              <div class="flex items-center gap-1.5">
+                <span class="group-hover:text-emerald-400 transition">${escapeHTML(asset.symbol)}</span>
+                <i data-lucide="line-chart" class="w-3.5 h-3.5 text-slate-500 group-hover:text-emerald-400 transition"></i>
+              </div>
+            </td>
             <td class="py-3.5 px-3">
               <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold border ${typeStyle}">
                 ${typeLabel}
@@ -1849,8 +2642,8 @@
             </td>
             <td class="py-3.5 px-3 text-right font-mono tabular-nums text-slate-300">${formatNumber(asset.quantity)}</td>
             <td class="py-3.5 px-3 text-right font-mono tabular-nums text-slate-400">${formatPrice(asset.avgCost)}</td>
-            <td class="py-3.5 px-3 text-right font-mono tabular-nums" ondblclick="enableInlinePriceEdit('${asset.id}', this)" title="Düzenlemek için çift tıklayın">
-              <div class="font-bold text-white cursor-pointer hover:text-emerald-300 transition">${formatPrice(asset.currentPrice)}</div>
+            <td class="py-3.5 px-3 text-right font-mono tabular-nums" onclick="event.stopPropagation()" ondblclick="enableInlinePriceEdit('${asset.id}', this)" title="Düzenlemek için çift tıklayın">
+              <div class="font-bold text-white hover:text-emerald-300 transition">${formatPrice(asset.currentPrice)}</div>
               <div>${statusBadge}</div>
             </td>
             <td class="py-3.5 px-3 text-right font-mono tabular-nums font-semibold text-white">${formatTRY(asset.valTotal)}</td>
@@ -1860,8 +2653,14 @@
                 ${isProfit ? '+' : ''}%${asset.profitPct.toFixed(2).replace('.', ',')}
               </span>
             </td>
-            <td class="py-3.5 px-4 text-right whitespace-nowrap">
+            <td class="py-3.5 px-4 text-right whitespace-nowrap" onclick="event.stopPropagation()">
               <div class="inline-flex items-center gap-1">
+                <button onclick="openAssetDailyPriceModal('${asset.id}')" title="Gün Bazlı Kapanış Fiyatı Gir / Düzenle" class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-blue-600/20 text-blue-400 border border-slate-700 transition">
+                  Günlük Fiyat
+                </button>
+                <button onclick="openAssetDetailModal('${asset.id}')" title="Zaman Bazlı Fiyat & Getiri Analizi" class="p-1.5 rounded-lg text-slate-400 hover:text-emerald-400 hover:bg-emerald-500/10 transition">
+                  <i data-lucide="area-chart" class="w-4 h-4"></i>
+                </button>
                 <button onclick="openAdjustModal('${asset.id}')" title="Alım Ekle veya Harcama/Satış Eksilt" class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-emerald-600/20 text-emerald-400 border border-slate-700 transition">
                   +/- İşlem
                 </button>
@@ -1979,7 +2778,7 @@
             </td>
             <td class="py-3.5 px-4 text-right whitespace-nowrap">
               <div class="inline-flex items-center gap-1">
-                <button onclick="openCopyModal('${rec.date}')" title="Bu Kaydı Başka Bir Güne Kopyala (Örn: Bugüne Aktar)" class="p-1.5 rounded-lg text-slate-400 hover:text-emerald-400 hover:bg-emerald-500/10 transition">
+                <button onclick="openCopyModal('${rec.date}')" title="Bu Kaydı Başka Bir Güne Kopyala" class="p-1.5 rounded-lg text-slate-400 hover:text-emerald-400 hover:bg-emerald-500/10 transition">
                   <i data-lucide="copy" class="w-4 h-4"></i>
                 </button>
                 <button onclick="openSnapshotModal('${rec.date}')" title="Kaydı Düzenle" class="p-1.5 rounded-lg text-slate-400 hover:text-blue-400 hover:bg-blue-500/10 transition">
@@ -2340,7 +3139,7 @@
     }
 
     // ---------------------------------------------------------
-    // 8. ONAY PENCERESİ & YEDEKLEME İŞLEMLERİ
+    // 8. ONAY PENCERESİ & JSON / CSV YEDEKLEME - GERİ YÜKLEME
     // ---------------------------------------------------------
     function askConfirm(type, payload = null) {
       const modal = document.getElementById('confirmModal');
@@ -2373,6 +3172,7 @@
         pendingConfirmAction = () => {
           state.assets = [];
           state.history = [];
+          state.assetPriceHistory = {};
           state.lastSyncAt = null;
           state.lastAutoSyncDate = null;
           saveState();
@@ -2416,30 +3216,298 @@
       showToast('JSON yedek dosyası indirildi.', 'success');
     }
 
-    function importJSON(e) {
+    /**
+     * Birleşik Yedekleme Geri Yükleme: Hem JSON (.json) hem de CSV (.csv) dosyalarını destekler
+     */
+    function importBackupFile(e) {
       toggleBackupMenu(false);
       const file = e.target.files?.[0];
       if (!file) return;
 
+      const fileNameLower = file.name.toLowerCase();
       const reader = new FileReader();
+
       reader.onload = (ev) => {
-        try {
-          const parsed = JSON.parse(ev.target.result);
-          if (parsed && Array.isArray(parsed.assets)) {
-            state.assets = parsed.assets;
-            state.history = Array.isArray(parsed.history) ? parsed.history.map(normalizeHistoryRecord) : [];
-            saveState();
-            renderAll();
-            showToast('Yedek dosyası başarıyla yüklendi.', 'success');
-          } else {
-            showToast('Geçersiz yedek dosya formatı.', 'error');
+        const content = ev.target.result || '';
+        const trimmed = content.trim();
+
+        // JSON mu CSV mi otomatik algıla
+        if (fileNameLower.endsWith('.json') || trimmed.startsWith('{') || trimmed.startsWith('[')) {
+          try {
+            const parsed = JSON.parse(trimmed);
+            if (parsed && Array.isArray(parsed.assets)) {
+              state.assets = parsed.assets;
+              state.history = Array.isArray(parsed.history) ? parsed.history.map(normalizeHistoryRecord) : [];
+              state.assetPriceHistory = parsed.assetPriceHistory && typeof parsed.assetPriceHistory === 'object' ? parsed.assetPriceHistory : {};
+              saveState();
+              renderAll();
+              showToast('JSON yedek dosyası başarıyla yüklendi.', 'success');
+            } else {
+              showToast('Geçersiz JSON yedek formatı.', 'error');
+            }
+          } catch (err) {
+            showToast('JSON dosyası okunamadı.', 'error');
           }
-        } catch (err) {
-          showToast('JSON dosyası okunamadı.', 'error');
+        } else {
+          // CSV Geri Yükleme
+          try {
+            importCSVContent(trimmed);
+          } catch (err) {
+            console.error('CSV içe aktarma hatası:', err);
+            showToast('CSV dosyası ayrıştırılamadı. Sütun yapısını kontrol edin.', 'error');
+          }
         }
       };
-      reader.readAsText(file);
+
+      reader.readAsText(file, 'UTF-8');
       e.target.value = '';
+    }
+
+    function parseCSVLine(line, delimiter) {
+      const result = [];
+      let current = '';
+      let inQuotes = false;
+
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') {
+            current += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (ch === delimiter && !inQuotes) {
+          result.push(current.trim());
+          current = '';
+        } else {
+          current += ch;
+        }
+      }
+      result.push(current.trim());
+      return result;
+    }
+
+    function parseFlexibleNumber(valStr) {
+      if (valStr === null || valStr === undefined) return NaN;
+      let s = String(valStr).replace(/[₺$€\s]/g, '').trim();
+      if (!s) return NaN;
+      // Türk formatı (1.250,50) vs Standart format (1250.50)
+      if (s.includes(',') && s.includes('.')) {
+        if (s.lastIndexOf(',') > s.lastIndexOf('.')) {
+          s = s.replace(/\./g, '').replace(',', '.');
+        } else {
+          s = s.replace(/,/g, '');
+        }
+      } else if (s.includes(',')) {
+        s = s.replace(',', '.');
+      }
+      return parseFloat(s);
+    }
+
+    function parseFlexibleDate(dateStr) {
+      if (!dateStr) return null;
+      const clean = dateStr.trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(clean)) return clean;
+      const trMatch = clean.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/);
+      if (trMatch) {
+        const d = trMatch[1].padStart(2, '0');
+        const m = trMatch[2].padStart(2, '0');
+        const y = trMatch[3];
+        return `${y}-${m}-${d}`;
+      }
+      return null;
+    }
+
+    function importCSVContent(rawText) {
+      const cleanText = rawText.replace(/^\uFEFF/, '');
+      const lines = cleanText.split(/\r?\n/).filter(l => l.trim().length > 0);
+      if (lines.length < 2) {
+        showToast('CSV dosyasında yeterli satır bulunamadı.', 'error');
+        return;
+      }
+
+      const firstLine = lines[0];
+      const delimiter = firstLine.includes(';') ? ';' : ',';
+
+      let mode = 'HISTORY'; // 'FULL' | 'HISTORY' | 'ASSETS'
+      let importedAssets = [];
+      let importedHistory = [];
+
+      // Tam Yedek CSV formatı mı kontrol et ([VARLIKLAR] ve [GECMIS] bölümleri)
+      if (lines.some(l => l.trim().toUpperCase().startsWith('[VARLIKLAR]'))) {
+        mode = 'FULL';
+        let section = '';
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i].trim();
+          if (line.toUpperCase().startsWith('[VARLIKLAR]')) {
+            section = 'ASSETS';
+            i++; // başlık satırını atla
+            continue;
+          }
+          if (line.toUpperCase().startsWith('[GECMIS]')) {
+            section = 'HISTORY';
+            i++; // başlık satırını atla
+            continue;
+          }
+          const cols = parseCSVLine(line, delimiter);
+          if (section === 'ASSETS' && cols.length >= 4) {
+            const symbol = cols[0].toUpperCase();
+            const typeRaw = cols[1];
+            const type = /fon/i.test(typeRaw) ? 'Fon' : /kripto/i.test(typeRaw) ? 'Kripto' : 'Hisse';
+            const quantity = parseFlexibleNumber(cols[2]);
+            const avgCost = parseFlexibleNumber(cols[3]);
+            const currentPrice = parseFlexibleNumber(cols[4]) || avgCost;
+            if (symbol && quantity > 0 && avgCost > 0) {
+              importedAssets.push({
+                id: 'asset_csv_' + Date.now() + '_' + i,
+                symbol,
+                type,
+                quantity,
+                avgCost,
+                currentPrice,
+                priceStatus: 'manual',
+                priceUpdatedAt: 'CSV Yedek',
+                isSample: false
+              });
+              recordAssetPricePoint(symbol, getTodayISO(), currentPrice, quantity, avgCost);
+            }
+          } else if (section === 'HISTORY' && cols.length >= 6) {
+            const date = parseFlexibleDate(cols[0]);
+            if (!date) continue;
+            const stockValue = parseFlexibleNumber(cols[1]) || 0;
+            const fundValue = parseFlexibleNumber(cols[2]) || 0;
+            const cryptoValue = parseFlexibleNumber(cols[3]) || 0;
+            const totalCost = parseFlexibleNumber(cols[4]) || 0;
+            const totalValue = parseFlexibleNumber(cols[5]) || (stockValue + fundValue + cryptoValue);
+            const note = cols[7] || cols[6] || 'CSV Yedekten Yüklendi';
+            const sumVal = stockValue + fundValue + cryptoValue;
+            const stockCost = sumVal > 0 ? Number((totalCost * (stockValue / sumVal)).toFixed(2)) : totalCost;
+            const fundCost = sumVal > 0 ? Number((totalCost * (fundValue / sumVal)).toFixed(2)) : 0;
+            const cryptoCost = sumVal > 0 ? Number((totalCost * (cryptoValue / sumVal)).toFixed(2)) : 0;
+
+            importedHistory.push({
+              date,
+              stockCost,
+              stockValue,
+              fundCost,
+              fundValue,
+              cryptoCost,
+              cryptoValue,
+              totalCost,
+              totalValue,
+              note
+            });
+          }
+        }
+      } else {
+        // Standart Tek Tablolu CSV (Günlük Kayıt Raporu veya Varlık Listesi)
+        const headers = parseCSVLine(lines[0], delimiter).map(h => h.toLowerCase());
+        const isAssetTable = headers.some(h => h.includes('sembol') || h.includes('kod') || h.includes('adet') || h.includes('maliyet'));
+
+        if (isAssetTable && !headers.some(h => h.includes('tarih'))) {
+          mode = 'ASSETS';
+          for (let i = 1; i < lines.length; i++) {
+            const cols = parseCSVLine(lines[i], delimiter);
+            if (cols.length < 3) continue;
+            const symbol = (cols[0] || '').toUpperCase();
+            const typeRaw = cols[1] || 'Hisse';
+            const type = /fon/i.test(typeRaw) ? 'Fon' : /kripto/i.test(typeRaw) ? 'Kripto' : 'Hisse';
+            const quantity = parseFlexibleNumber(cols[2]);
+            const avgCost = parseFlexibleNumber(cols[3]);
+            const currentPrice = parseFlexibleNumber(cols[4]) || avgCost;
+            if (symbol && quantity > 0 && avgCost > 0) {
+              importedAssets.push({
+                id: 'asset_csv_' + Date.now() + '_' + i,
+                symbol,
+                type,
+                quantity,
+                avgCost,
+                currentPrice,
+                priceStatus: 'manual',
+                priceUpdatedAt: 'CSV Yedek',
+                isSample: false
+              });
+            }
+          }
+        } else {
+          // Günlük Kapanış Geçmişi CSV (exportCSV çıktısı ile birebir uyumlu)
+          mode = 'HISTORY';
+          for (let i = 1; i < lines.length; i++) {
+            const cols = parseCSVLine(lines[i], delimiter);
+            if (cols.length < 4) continue;
+            const date = parseFlexibleDate(cols[0]);
+            if (!date) continue;
+
+            // Sütun sayısı 7+ ise (Tarih; Hisse; Fon; Kripto; Ana Para; Kapanış; Kar/Zarar; Not)
+            if (cols.length >= 6) {
+              const stockValue = parseFlexibleNumber(cols[1]) || 0;
+              const fundValue = parseFlexibleNumber(cols[2]) || 0;
+              const cryptoValue = parseFlexibleNumber(cols[3]) || 0;
+              const totalCost = parseFlexibleNumber(cols[4]) || 0;
+              const totalValue = parseFlexibleNumber(cols[5]) || (stockValue + fundValue + cryptoValue);
+              const note = cols[7] !== undefined ? cols[7] : (cols[6] || 'CSV Yedekten Yüklendi');
+              const sumVal = stockValue + fundValue + cryptoValue;
+
+              importedHistory.push({
+                date,
+                stockCost: sumVal > 0 ? Number((totalCost * (stockValue / sumVal)).toFixed(2)) : totalCost,
+                stockValue,
+                fundCost: sumVal > 0 ? Number((totalCost * (fundValue / sumVal)).toFixed(2)) : 0,
+                fundValue,
+                cryptoCost: sumVal > 0 ? Number((totalCost * (cryptoValue / sumVal)).toFixed(2)) : 0,
+                cryptoValue,
+                totalCost,
+                totalValue,
+                note
+              });
+            } else {
+              // Eski 4-5 sütunlu CSV formatı (Tarih; Hisse; Fon; Ana Para; Kapanış; Not)
+              const stockValue = parseFlexibleNumber(cols[1]) || 0;
+              const fundValue = parseFlexibleNumber(cols[2]) || 0;
+              const totalCost = parseFlexibleNumber(cols[3]) || 0;
+              const totalValue = parseFlexibleNumber(cols[4]) || (stockValue + fundValue);
+              const note = cols[5] || 'CSV Yedekten Yüklendi';
+              const sumVal = stockValue + fundValue;
+
+              importedHistory.push({
+                date,
+                stockCost: sumVal > 0 ? Number((totalCost * (stockValue / sumVal)).toFixed(2)) : totalCost,
+                stockValue,
+                fundCost: sumVal > 0 ? Number((totalCost * (fundValue / sumVal)).toFixed(2)) : 0,
+                fundValue,
+                cryptoCost: 0,
+                cryptoValue: 0,
+                totalCost,
+                totalValue,
+                note
+              });
+            }
+          }
+        }
+      }
+
+      if (importedAssets.length === 0 && importedHistory.length === 0) {
+        showToast('CSV dosyasında geçerli kayıt bulunamadı.', 'error');
+        return;
+      }
+
+      if (importedAssets.length > 0) {
+        state.assets = importedAssets;
+      }
+      if (importedHistory.length > 0) {
+        // Mevcut tarihlerle birleştir (aynı tarih varsa CSV'deki güncel kaydı yaz)
+        const histMap = new Map(state.history.map(h => [h.date, h]));
+        importedHistory.forEach(rec => histMap.set(rec.date, rec));
+        state.history = Array.from(histMap.values()).sort((a, b) => a.date.localeCompare(b.date));
+      }
+
+      saveState();
+      renderAll();
+      showToast(
+        `CSV yedek yüklendi (${importedAssets.length} varlık, ${importedHistory.length} günlük kayıt).`,
+        'success'
+      );
     }
 
     function exportCSV() {
@@ -2464,7 +3532,48 @@
 
       const csvContent = '\uFEFF' + rows.map(e => e.join(';')).join('\n');
       downloadBlob(csvContent, `portfoy_raporu_${getTodayISO()}.csv`, 'text/csv;charset=utf-8;');
-      showToast('CSV raporu indirildi.', 'success');
+      showToast('Günlük kayıtlar CSV olarak indirildi.', 'success');
+    }
+
+    /**
+     * Hem aktif varlıkları hem de günlük geçmiş kayıtlarını tek CSV dosyasında dışa aktarır
+     */
+    function exportFullCSV() {
+      toggleBackupMenu(false);
+      const lines = [];
+      lines.push('[VARLIKLAR]');
+      lines.push(['Sembol', 'Tur', 'Adet', 'Ort_Maliyet_TL', 'Kapanis_Fiyati_TL'].join(';'));
+      state.assets.forEach(a => {
+        lines.push([
+          a.symbol,
+          a.type,
+          Number(a.quantity),
+          Number(a.avgCost),
+          Number(a.currentPrice)
+        ].join(';'));
+      });
+
+      lines.push('');
+      lines.push('[GECMIS]');
+      lines.push(['Tarih', 'BIST Hisse (TL)', 'TEFAS Fon (TL)', 'Kripto (TL)', 'Toplam Ana Para (TL)', 'Toplam Kapanis (TL)', 'Net Kar/Zarar (TL)', 'Not'].join(';'));
+      const sorted = [...state.history].sort((a, b) => a.date.localeCompare(b.date));
+      sorted.forEach(r => {
+        const profit = r.totalValue - r.totalCost;
+        lines.push([
+          r.date,
+          (r.stockValue || 0).toFixed(2),
+          (r.fundValue || 0).toFixed(2),
+          (r.cryptoValue || 0).toFixed(2),
+          r.totalCost.toFixed(2),
+          r.totalValue.toFixed(2),
+          profit.toFixed(2),
+          `"${(r.note || '').replace(/"/g, '""')}"`
+        ].join(';'));
+      });
+
+      const csvContent = '\uFEFF' + lines.join('\n');
+      downloadBlob(csvContent, `finansterminal_tam_yedek_${getTodayISO()}.csv`, 'text/csv;charset=utf-8;');
+      showToast('Varlık + Geçmiş içeren tam CSV yedeği indirildi.', 'success');
     }
 
     function downloadBlob(content, filename, type) {
